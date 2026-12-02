@@ -10,18 +10,20 @@
 6. [Not awaiting request.json()](#6-not-awaiting-requestjson)
 7. [Using native Response for cookies](#7-using-native-response-for-cookies)
 8. [Not using server.boundary() for concurrent tests](#8-not-using-serverboundary-for-concurrent-tests)
-9. [Not setting onUnhandledRequest: 'error'](#9-not-setting-onunhandledrequest-error)
+9. [Not setting onUnhandledFrame: 'error'](#9-not-setting-onunhandledrequest-error)
 10. [Throwing an Error to simulate a network failure](#10-throwing-an-error-to-simulate-a-network-failure)
 
 ## 1. Using v1 `rest` namespace
 
 ```typescript
 // BAD
+// @ts-expect-error msw has no 'rest' export since v2
 import { rest } from 'msw'
+// @ts-expect-error v1 resolver signature (req, res, ctx)
 rest.get('/api/user', (req, res, ctx) => res(ctx.json({ name: 'John' })))
 
 // GOOD
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw/http'
 http.get('/api/user', () => HttpResponse.json({ name: 'John' }))
 ```
 
@@ -56,8 +58,11 @@ See also upstream's `withSearchParams` higher-order resolver, which calls `passt
 
 ```typescript
 // BAD
+// @ts-expect-error setupServer is exported from 'msw/node', not 'msw'
 import { setupServer } from 'msw'
+```
 
+```typescript
 // GOOD
 import { setupServer } from 'msw/node'
 ```
@@ -124,7 +129,7 @@ http.post('/api/user', async ({ request }) => {
 ## 7. Using native Response for cookies
 
 ```typescript
-// BAD: Set-Cookie silently dropped
+// BAD: in the browser, Set-Cookie is silently dropped (Node.js keeps it)
 new Response(null, {
   headers: { 'Set-Cookie': 'token=abc' },
 })
@@ -149,14 +154,14 @@ it.concurrent('test A', server.boundary(async () => {
 }))
 ```
 
-## 9. Not setting onUnhandledRequest: 'error'
+## 9. Not setting onUnhandledFrame: 'error'
 
 ```typescript
-// BAD: unhandled requests silently pass through
+// BAD: unhandled requests print a warning and pass through to the network
 server.listen()
 
-// GOOD: missing handlers fail the test
-server.listen({ onUnhandledRequest: 'error' })
+// GOOD: a missing handler makes the request fail with a network error
+server.listen({ onUnhandledFrame: 'error' })
 ```
 
 ## 10. Throwing an Error to simulate a network failure

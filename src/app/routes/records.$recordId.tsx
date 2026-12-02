@@ -6,6 +6,7 @@ import { LoadingState } from "@/shared/ui/LoadingState";
 import { RouteError } from "../layouts/RouteError";
 
 export const Route = createFileRoute("/records/$recordId")({
+  codeSplitGroupings: [["loader", "component"]],
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(recordQueryOptions(params.recordId)),
   pendingMs: 100,

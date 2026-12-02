@@ -1,0 +1,90 @@
+diff --git a/lib/_chunks/cookie-store.js b/lib/_chunks/cookie-store.js
+index 851fd2047ef522413fbdb498049a3abbc1260564..9b99806e3a2e6b1cf0ccc04c66b9096dfa298322 100644
+--- a/lib/_chunks/cookie-store.js
++++ b/lib/_chunks/cookie-store.js
+@@ -1,6 +1,6 @@
+ import { getCleanUrlString } from "../utils/get-clean-url-string.js";
+ import { isNodeProcess } from "is-node-process";
+-import { format, invariant } from "outvariant";
++import { format } from "outvariant";
+ import { getCleanUrl } from "@mswjs/interceptors";
+ import { matchPattern } from "@msw/url";
+ import { Cookie, CookieJar, MemoryCookieStore } from "tough-cookie";
+@@ -309,7 +309,6 @@ var CookieStore = class {
+ 	#jar;
+ 	#memoryStore;
+ 	constructor() {
+-		invariant(typeof localStorage !== "undefined", "Failed to create a CookieStore: `localStorage` is not available in this environment. This is likely an issue with your environment, which has been detected as browser (or browser-like) environment and must implement global browser APIs correctly.");
+ 		this.#memoryStore = new MemoryCookieStore();
+ 		this.#memoryStore.idx = this.getCookieStoreIndex();
+ 		this.#jar = new CookieJar(this.#memoryStore);
+@@ -322,8 +321,12 @@ var CookieStore = class {
+ 		this.persist();
+ 	}
+ 	getCookieStoreIndex() {
+-		if (typeof localStorage === "undefined" || typeof localStorage.getItem !== "function") return {};
+-		const cookiesString = localStorage.getItem(this.#storageKey);
++		let cookiesString;
++		try {
++			cookiesString = globalThis.localStorage?.getItem(this.#storageKey);
++		} catch {
++			return {};
++		}
+ 		if (cookiesString == null) return {};
+ 		const rawCookies = jsonParse(cookiesString);
+ 		if (rawCookies == null) return {};
+@@ -339,12 +342,11 @@ var CookieStore = class {
+ 		return cookies;
+ 	}
+ 	persist() {
+-		if (typeof localStorage === "undefined" || typeof localStorage.setItem !== "function") return;
+ 		const data = [];
+ 		const { idx } = this.#memoryStore;
+ 		for (const domain in idx) for (const path in idx[domain]) for (const key in idx[domain][path]) data.push(idx[domain][path][key].toJSON());
+ 		try {
+-			localStorage.setItem(this.#storageKey, JSON.stringify(data));
++			globalThis.localStorage?.setItem(this.#storageKey, JSON.stringify(data));
+ 		} catch {
+ 			return;
+ 		}
+diff --git a/lib/iife/index.js b/lib/iife/index.js
+index 93f95db40e9d4d594737fc00bb81476d6064d5c0..5f52e2547639243788a46b45aa7d0400f7eaf2ec 100644
+--- a/lib/iife/index.js
++++ b/lib/iife/index.js
+@@ -27391,7 +27391,6 @@ var MockServiceWorker = (function(exports) {
+ 		#jar;
+ 		#memoryStore;
+ 		constructor() {
+-			invariant$1(typeof localStorage !== "undefined", "Failed to create a CookieStore: `localStorage` is not available in this environment. This is likely an issue with your environment, which has been detected as browser (or browser-like) environment and must implement global browser APIs correctly.");
+ 			this.#memoryStore = new MemoryCookieStore();
+ 			this.#memoryStore.idx = this.getCookieStoreIndex();
+ 			this.#jar = new CookieJar(this.#memoryStore);
+@@ -27404,8 +27403,12 @@ var MockServiceWorker = (function(exports) {
+ 			this.persist();
+ 		}
+ 		getCookieStoreIndex() {
+-			if (typeof localStorage === "undefined" || typeof localStorage.getItem !== "function") return {};
+-			const cookiesString = localStorage.getItem(this.#storageKey);
++			let cookiesString;
++			try {
++				cookiesString = globalThis.localStorage?.getItem(this.#storageKey);
++			} catch {
++				return {};
++			}
+ 			if (cookiesString == null) return {};
+ 			const rawCookies = jsonParse(cookiesString);
+ 			if (rawCookies == null) return {};
+@@ -27421,12 +27424,11 @@ var MockServiceWorker = (function(exports) {
+ 			return cookies;
+ 		}
+ 		persist() {
+-			if (typeof localStorage === "undefined" || typeof localStorage.setItem !== "function") return;
+ 			const data = [];
+ 			const { idx } = this.#memoryStore;
+ 			for (const domain in idx) for (const path in idx[domain]) for (const key in idx[domain][path]) data.push(idx[domain][path][key].toJSON());
+ 			try {
+-				localStorage.setItem(this.#storageKey, JSON.stringify(data));
++				globalThis.localStorage?.setItem(this.#storageKey, JSON.stringify(data));
+ 			} catch {
+ 				return;
+ 			}

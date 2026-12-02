@@ -1,4 +1,4 @@
-import { delay, http, HttpResponse } from "msw";
+import { delay, http, HttpResponse, type HttpCustomPredicate } from "msw";
 
 import type { SampleRecordOutput } from "@/shared/api";
 import { env } from "@/shared/config";
@@ -6,6 +6,31 @@ import { env } from "@/shared/config";
 import { sampleRecords } from "./fixtures";
 
 type Scenario = typeof env.VITE_MOCK_SCENARIO;
+
+export function getMockApiUrl() {
+  return new URL(`${env.VITE_API_BASE_URL}/api`, globalThis.location?.origin);
+}
+
+const matchRecords: HttpCustomPredicate<Record<string, never>> = ({ request }) => {
+  const api = getMockApiUrl();
+  const url = new URL(request.url);
+  return url.origin === api.origin && url.pathname === `${api.pathname}/sample-records`;
+};
+
+const matchRecord: HttpCustomPredicate<{ recordId: string }> = ({ request }) => {
+  const api = getMockApiUrl();
+  const url = new URL(request.url);
+  const prefix = `${api.pathname}/sample-records/`;
+  if (url.origin !== api.origin || !url.pathname.startsWith(prefix)) return false;
+  const segment = url.pathname.slice(prefix.length);
+  if (!segment || segment.includes("/")) return false;
+
+  try {
+    return { matches: true, params: { recordId: decodeURIComponent(segment) } };
+  } catch {
+    return false;
+  }
+};
 
 let records: SampleRecordOutput[] = [...sampleRecords];
 let testScenario: Scenario | null = null;
@@ -43,14 +68,14 @@ function failure() {
 }
 
 export const handlers = [
-  http.get("*/api/sample-records", async () => {
+  http.get(matchRecords, async () => {
     await simulatedDelay();
     if (scenario() === "retry-once" && transientFailures++ === 0) return failure();
     if (scenario() === "server-error") return failure();
     if (scenario() === "validation-error") return HttpResponse.json({ items: [{ id: 42 }] });
     return HttpResponse.json({ items: scenario() === "empty" ? [] : records });
   }),
-  http.get("*/api/sample-records/:recordId", async ({ params }) => {
+  http.get(matchRecord, async ({ params }) => {
     await simulatedDelay();
     if (scenario() === "server-error") return failure();
     if (scenario() === "validation-error") return HttpResponse.json({ id: 42 });
@@ -59,7 +84,7 @@ export const handlers = [
       ? HttpResponse.json(record)
       : HttpResponse.json({ message: "Not found" }, { status: 404 });
   }),
-  http.patch("*/api/sample-records/:recordId", async ({ params, request }) => {
+  http.patch(matchRecord, async ({ params, request }) => {
     await simulatedDelay();
     if (scenario() === "server-error") return failure();
     const body: unknown = await request.json();

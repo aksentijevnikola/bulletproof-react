@@ -3,84 +3,99 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#browser-mocks": {
+      "development": "./src/shared/mocks/browser.ts",
+      "default": "./src/app/no-browser-mocks.ts"
+    }
+  },
   "scripts": {
     "dev": "vp dev",
+    "route:gen": "node scripts/route-tree.ts",
+    "route:check": "node scripts/route-tree.ts --check",
     "api:gen": "orval --config orval.config.ts",
     "api:check": "node scripts/check-generated-api.ts",
-    "ui:add": "shadcn add",
-    "build": "vp build && tsc -b",
+    "msw:gen": "msw init",
+    "msw:check": "node scripts/check-msw-worker.ts",
+    "audit:check": "pnpm audit --json --audit-level high",
+    "build": "vp build && pnpm typecheck && node scripts/check-production-assets.ts",
     "typecheck": "tsc -b --pretty false",
     "lint": "vp lint",
     "format": "vp fmt --write",
     "format:check": "vp fmt --check",
     "fsd:check": "cross-env CHOKIDAR_USEPOLLING=1 steiger ./src",
-    "check": "pnpm format:check && pnpm fsd:check && pnpm typecheck && pnpm lint && pnpm api:check && pnpm test:ci && pnpm build",
+    "deps:check": "cross-env REV_DEP_TELEMETRY_OFF=true rev-dep config run --lint-config",
+    "check": "vp run --no-cache quality",
     "preview": "vp preview",
-    "test": "vp test",
-    "test:ci": "vp test run",
-    "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui",
+    "test": "vp test run",
+    "test:e2e": "cross-env PLAYWRIGHT_PROFILE=all playwright test",
+    "test:e2e:dev": "cross-env PLAYWRIGHT_PROFILE=development playwright test",
+    "test:e2e:production": "cross-env PLAYWRIGHT_PROFILE=production playwright test",
     "outdated": "vp outdated",
     "outdated:fresh": "vp outdated -- --config.minimum-release-age=0",
     "upgrade:interactive": "vp update -i",
-    "upgrade:latest": "vp update --latest && vp install",
-    "upgrade:latest:fresh": "vp update --latest -- --config.minimum-release-age=0 && vp install -- --config.minimum-release-age=0",
+    "upgrade:latest": "vp update --latest",
+    "upgrade:latest:fresh": "vp update --latest -- --config.minimum-release-age=0",
     "prepare-vite-hooks": "node scripts/prepare-vite-hooks.ts"
   },
   "dependencies": {
-    "@tailwindcss/vite": "4.3.3",
-    "@tanstack/react-form": "1.33.5",
-    "@tanstack/react-query": "5.103.2",
-    "@tanstack/react-router": "1.170.39",
-    "@tanstack/react-table": "9.2.4",
-    "class-variance-authority": "0.7.1",
-    "cn": "0.4.0",
-    "lucide-react": "1.48.0",
-    "radix-ui": "1.6.7",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "tailwindcss": "4.3.3",
-    "zod": "4.6.5"
+    "@tanstack/react-form": "1.33.6",
+    "@tanstack/react-query": "5.108.4",
+    "@tanstack/react-router": "1.170.46",
+    "@tanstack/react-table": "9.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@feature-sliced/steiger-plugin": "0.8.0",
-    "@playwright/test": "1.63.0",
-    "@rolldown/plugin-babel": "0.2.4",
-    "@tanstack/router-plugin": "1.168.40",
-    "@testing-library/jest-dom": "7.0.1",
-    "@testing-library/react": "16.3.3",
-    "@testing-library/user-event": "14.6.7",
-    "@types/node": "26.6.2",
-    "@types/react": "19.3.0",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
+    "@rolldown/plugin-babel": "0.3.2",
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/router-generator": "1.169.0",
+    "@tanstack/router-plugin": "1.170.0",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.1.1",
+    "@vitejs/plugin-react": "6.3.0",
+    "@vitest/browser-playwright": "5.1.1",
     "babel-plugin-react-compiler": "1.0.0",
     "cross-env": "10.1.0",
-    "happy-dom": "20.14.5",
-    "msw": "2.15.0",
-    "orval": "8.37.0",
-    "shadcn": "4.21.0",
-    "steiger": "0.7.0",
+    "msw": "3.0.8",
+    "orval": "8.51.0",
+    "playwright": "1.65.1",
+    "rev-dep": "3.4.0",
+    "steiger": "0.10.0",
     "typescript": "7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "vitest": "catalog:"
+    "vitest-browser-react": "2.3.0"
   },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.6.0",
-      "onFail": "download"
+      "version": "12.25.1",
+      "onFail": "error"
     },
     "runtime": {
       "name": "node",
-      "version": "24.21.0",
-      "onFail": "ignore"
+      "version": "26.14.0",
+      "onFail": "error"
     }
+  },
+  "intent": {
+    "skills": [
+      "@tanstack/react-router#react-router",
+      "@tanstack/react-router#compositions/router-query",
+      "@tanstack/react-table#getting-started",
+      "@tanstack/react-table#table-state",
+      "@tanstack/router-plugin#router-plugin"
+    ]
   },
   "msw": {
     "workerDirectory": [
-      "public"
+      "mocks"
     ]
   }
 }

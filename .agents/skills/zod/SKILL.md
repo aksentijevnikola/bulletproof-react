@@ -1,28 +1,44 @@
 ---
 name: zod
 description: >
-  Zod v4 best practices, patterns, and API guidance for schema validation,
-  parsing, error handling, and type inference in TypeScript applications.
-  Covers safeParse, object composition, refinements, transforms, codecs,
-  branded types, v3→v4 migration, and testing schemas with Jest or Vitest.
-  Baseline: zod ^4.3.0.
-  Triggers on: zod imports, z.object, z.string, z.infer, safeParse,
-  mentions of "zod", "schema validation", "zod v4", "z.enum", or testing a
-  schema — "schema test", "zod mock", zod-schema-faker.
+  Zod 4 and Zod 3 rules for schema validation in TypeScript: parsing untrusted input with safeParse,
+  object composition, refinements, transforms, codecs, branded types, error messages, JSON Schema,
+  v3 to v4 migration and schema tests. Baseline: zod ^4.6.0. Zod 3 projects: zod ^3.25.0. Use this
+  skill whenever code imports zod or the user writes, reviews, debugs or upgrades a schema, even if
+  they never say "zod": form, env-var and API input validation in a project that has zod installed
+  count. Training data often has the Zod 4 API wrong, so load this before writing a schema. Triggers
+  on: zod imports, z.object, z.infer, z.enum, safeParse, ZodError, invalid_type, "Encountered
+  Promise during synchronous parse", "schema validation", "zod v4", "zod/v3", "zod/mini",
+  zod-schema-faker.
 license: MIT
-user-invocable: false
-agentic: false
-compatibility: "TypeScript ^5.5 projects using zod ^4.3.0 or later"
+compatibility: "TypeScript ^5.5 projects using zod ^4.6.0 (checked against zod 4.6.7) or zod ^3.25.0 (checked against zod 3.25.76)"
 metadata:
   author: Anivar Aravind
   author_url: https://anivar.net
-  version: 1.1.0
-  tags: zod, validation, schema, typescript, parsing, type-inference, forms, api, testing, jest, vitest
+  version: 2.1.1
+  tags: zod, validation, schema, typescript, parsing, type-inference, forms, api, testing, jest, vitest, zod3
 ---
 
 # Zod
 
-**IMPORTANT:** Your training data about `zod` may be outdated or incorrect — Zod v4 introduces breaking changes to string formats, enums, error handling, and recursive types. Always rely on this skill's rule files and the project's actual source code as the source of truth. Do not fall back on memorized v3 patterns when they conflict with the retrieved reference.
+**IMPORTANT:** Your training data about `zod` may be outdated or incorrect. Zod 4 changed string formats, enums, error customization, issue codes, defaults and functions, and many projects still run Zod 3, whose forms Zod 4 deprecates or removes. First establish which Zod the file uses (next section). Then rely on this skill's rule files for that version and on the project's own source code as the source of truth. Do not write a Zod 4 API into a Zod 3 file, and do not keep a Zod 3 form in a Zod 4 file unless the rule for that version says it still applies.
+
+## Which Zod
+
+Decide per file, before writing a schema. The import specifier wins; the installed version decides what the bare `zod` specifier means.
+
+| Evidence in the file and the project | API to write |
+|---|---|
+| `from "zod/v4"`, `"zod/v4-mini"` or `"zod/mini"` | Zod 4 |
+| `from "zod/v3"` | Zod 3 |
+| `from "zod"`, and the lockfile resolves `zod` to 4.x | Zod 4 |
+| `from "zod"`, and the lockfile resolves `zod` to 3.x | Zod 3 |
+| No lockfile: the `zod` range in `package.json` (`^3.25.0` is Zod 3, `^4.0.0` is Zod 4) | By range |
+| Nothing resolvable | Say so, default to Zod 4 (npm `latest`), and name the assumption in the change |
+
+Both package lines carry both APIs. `zod@3.25.x` exports Zod 4 at `zod/v4` and `zod/v4-mini`; `zod@4.x` exports Zod 3 at `zod/v3`; zod.dev/v4/versioning says the subpaths stay available. A library that accepts either declares `"zod": "^3.25.0 || ^4.0.0"` (zod.dev/v4/versioning) and follows zod.dev/library-authors.
+
+A Zod 4 file takes `rules/` and `references/` as written. For a Zod 3 file, read `v3/rules/<rule-id>.md` when it exists and apply that form; a rule with no Zod 3 file applies as written, and the check compiles those rules against Zod 3 to keep that true. Two rules have no Zod 3 form at all, `perf-compile` and `perf-zod-mini`; `v3/references/zod-3.md` lists them, with the API map by rule, the Zod 3 error model, and what parses differently between the versions. The `migrate-` rules describe the Zod 4 side of a migration: in a Zod 3 file their "Incorrect" forms are the correct forms until the file moves to `zod/v4`.
 
 ## When to Use Zod
 
@@ -34,7 +50,7 @@ Zod is for **runtime type validation** — parsing untrusted data at system boun
 | Form validation (React, Vue) | **Zod** (with react-hook-form, formik, etc.) |
 | Env var parsing | **Zod** (with t3-env or manual) |
 | Compile-time types only | Plain TypeScript |
-| Smaller bundle (~1kb) | Valibot |
+| Strict client bundle budget | Zod Mini (`zod/mini`), or Valibot |
 | Maximum type inference | ArkType |
 
 ## Rule Categories by Priority
@@ -58,23 +74,25 @@ Zod is for **runtime type validation** — parsing untrusted data at system boun
 - `parse-use-safeParse` — Use `safeParse()` for user input instead of `parse()` which throws
 - `parse-async-required` — Must use `parseAsync()`/`safeParseAsync()` when schema has async refinements
 - `parse-infer-types` — Use `z.infer<typeof Schema>` for output types; never manually duplicate types
+- `parse-validate-boolean` — Use `.validate()` for a yes or no; it narrows to the input type, so use `safeParse()` for the output
 
 ### 2. Schema Design (CRITICAL)
 
 - `schema-object-unknowns` — `z.object()` strips unknown keys; use `strictObject` or `looseObject`
 - `schema-union-discriminated` — Use `z.discriminatedUnion()` for tagged unions, not `z.union()`
 - `schema-coercion-pitfalls` — `z.coerce.boolean()` makes `"false"` → `true`; use `z.stringbool()`
-- `schema-recursive-types` — Use getter pattern for recursive schemas; `z.lazy()` is removed in v4
+- `schema-recursive-types` — Use a getter for recursive schemas; cyclic input parses since 4.5
+- `schema-json-string` — `z.json()` does not parse a string; decode JSON text with a codec
 
 ### 3. Refinements & Transforms (HIGH)
 
-- `refine-never-throw` — Never throw inside `.refine()` or `.transform()`; use `ctx.addIssue()`
+- `refine-never-throw` — Never throw inside `.refine()` or `.transform()`; return false, or add issues through `ctx`
 - `refine-vs-transform` — `.refine()` for validation, `.transform()` for conversion, `.pipe()` for staging
-- `refine-cross-field` — `.superRefine()` on parent object for cross-field validation with `path`
+- `refine-cross-field` — Refine the parent object and set `path`; `.superRefine()` for several issues
 
 ### 4. Error Handling (HIGH)
 
-- `error-custom-messages` — Use v4 `error` parameter; `required_error`/`invalid_type_error` are removed
+- `error-custom-messages` — Use the `error` parameter; `required_error`/`invalid_type_error` are gone, `message` is deprecated
 - `error-formatting` — `z.flattenError()` for forms, `z.treeifyError()` for nested; `formatError` deprecated
 - `error-input-security` — Never use `reportInput: true` in production; leaks sensitive data
 
@@ -82,13 +100,14 @@ Zod is for **runtime type validation** — parsing untrusted data at system boun
 
 - `perf-extend-spread` — Use `{ ...Schema.shape }` spread over chained `.extend()` for large schemas
 - `perf-reuse-schemas` — Define once, derive with `.pick()`, `.omit()`, `.partial()`
-- `perf-zod-mini` — Use `zod/v4/mini` (1.88kb) for bundle-critical client apps
+- `perf-zod-mini` — Use Zod Mini (`zod/mini`) only under a strict client bundle budget; load a locale
+- `perf-compile` — Compile the final schema with `z.compile()`; prove it compiled with `strict: true` in a test
 
 ### 6. v4 Migration (MEDIUM)
 
 - `migrate-string-formats` — Use `z.email()`, `z.uuid()`, `z.url()` not `z.string().email()`
 - `migrate-native-enum` — Use unified `z.enum()` for TS enums; `z.nativeEnum()` is deprecated
-- `migrate-error-api` — Use `error` parameter everywhere; `message`, `errorMap` are removed
+- `migrate-error-api` — Use the `error` parameter; `errorMap` is gone and `message` is deprecated
 
 ### 7. Advanced Patterns (MEDIUM)
 
@@ -112,7 +131,7 @@ Zod is for **runtime type validation** — parsing untrusted data at system boun
 | Type | Syntax |
 |------|--------|
 | String | `z.string()` |
-| Number | `z.number()`, `z.int()`, `z.float()` |
+| Number | `z.number()`, `z.int()`, `z.float32()`, `z.float64()` |
 | Boolean | `z.boolean()` |
 | BigInt | `z.bigint()` |
 | Date | `z.date()` |
@@ -130,7 +149,7 @@ Zod is for **runtime type validation** — parsing untrusted data at system boun
 | String→Bool | `z.stringbool()` |
 | ISO DateTime | `z.iso.datetime()` |
 | File | `z.file()` |
-| JSON | `z.json()` |
+| JSON value | `z.json()` (validates a value; does not parse a string) |
 | Array | `z.array(schema)` |
 | Tuple | `z.tuple([a, b])` |
 | Object | `z.object({})` |
@@ -147,7 +166,7 @@ Zod is for **runtime type validation** — parsing untrusted data at system boun
 
 Read individual rule files for detailed explanations and code examples:
 
-```
+```text
 rules/parse-use-safeParse.md
 rules/schema-object-unknowns.md
 ```
@@ -163,19 +182,29 @@ Each rule file contains:
 
 | Priority | Reference | When to read |
 |----------|-----------|-------------|
-| 1 | `references/schema-types.md` | All primitives, string formats, numbers, enums, dates |
-| 2 | `references/parsing-and-inference.md` | parse, safeParse, z.infer, coercion |
-| 3 | `references/objects-and-composition.md` | Objects, arrays, unions, pick/omit/partial, recursive |
+| 1 | `references/schema-types.md` | Primitives, string formats, numbers, enums, dates, functions, branded types |
+| 2 | `references/parsing-and-inference.md` | parse, safeParse, validate, z.infer, coercion, Standard Schema |
+| 3 | `references/objects-and-composition.md` | Objects, optional keys, arrays, unions, pick/omit/partial, recursive, properties |
 | 4 | `references/refinements-and-transforms.md` | refine, superRefine, transform, pipe, defaults |
 | 5 | `references/error-handling.md` | ZodError, flattenError, treeifyError, error customization |
-| 6 | `references/advanced-features.md` | Codecs, branded types, JSON Schema, registries |
-| 7 | `references/anti-patterns.md` | Common mistakes with BAD/GOOD examples |
-| 8 | `references/boundary-architecture.md` | Where Zod fits: Express, tRPC, Next.js, React Hook Form, env, external APIs |
-| 9 | `references/linter-and-ci.md` | ESLint rules, CI schema snapshots, unused schema detection, circular deps |
-| 10 | `references/testing.md` | Testing schemas: safeParse in tests, boundary values, error assertions, mock data, property-based testing |
-| 11 | `references/testing-api.md` | Jest and Vitest API reference for schema tests |
-| 12 | `references/testing-anti-patterns.md` | Testing mistakes with BAD/GOOD examples |
+| 6 | `references/behaviour-changes.md` | What parses differently in 4.0, 4.4, 4.5 and 4.6; read before an upgrade |
+| 7 | `references/codecs.md` | z.codec, decode and encode, what runs in each direction, copy-in recipes |
+| 8 | `references/metadata-and-json-schema.md` | Registries, .meta(), z.toJSONSchema options, z.fromJSONSchema |
+| 9 | `references/compile.md` | z.compile, zod/compile, what does not compile, z.withParser, bundle cost |
+| 10 | `references/anti-patterns.md` | Common mistakes with BAD/GOOD examples |
+| 11 | `references/boundary-architecture.md` | Where Zod fits: Express, tRPC, Next.js, React Hook Form, env, external APIs |
+| 12 | `references/linter-and-ci.md` | ESLint rules, CI schema snapshots, unused schema detection, circular deps |
+| 13 | `references/testing.md` | Testing schemas: safeParse in tests, boundary values, error assertions, mock data, property-based testing |
+| 14 | `references/testing-api.md` | Jest and Vitest API reference for schema tests |
+| 15 | `references/testing-anti-patterns.md` | Testing mistakes with BAD/GOOD examples |
+
+### Zod 3
+
+| Priority | File | When to read |
+|----------|------|-------------|
+| 1 | `v3/references/zod-3.md` | Which Zod a file uses, the API map by rule, the Zod 3 error model, what parses differently, the path to Zod 4 |
+| 2 | `v3/rules/<rule-id>.md` | The Zod 3 form of a rule; a file exists only where the form differs |
 
 ## Full Compiled Document
 
-For the complete guide with all rules expanded: `AGENTS.md`
+For the complete guide with all rules expanded: `AGENTS.md`. The Zod 3 forms, expanded: `v3/AGENTS.md`.

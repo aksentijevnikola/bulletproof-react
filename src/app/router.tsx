@@ -14,7 +14,9 @@ export function createAppRouter(queryClient: QueryClient) {
 }
 
 export function createQueryClient() {
-  return new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } });
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 30_000 }, mutations: { retry: false } },
+  });
 }
 
 declare module "@tanstack/react-router" {

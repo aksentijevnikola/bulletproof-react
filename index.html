@@ -5,11 +5,24 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="application-name" content="Bulletproof React" />
+    <meta
+      name="description"
+      content="A React application shell with typed routes and tested defaults."
+    />
+    <script src="/startup.js"></script>
+    <link rel="stylesheet" href="/startup.css" />
     <title>Bulletproof React</title>
   </head>
 
   <body>
     <noscript>This app requires JavaScript to be enabled.</noscript>
+    <main id="startup-failure" class="startup-failure" hidden>
+      <h1 tabindex="-1">The application could not start</h1>
+      <p>Reload the page to try again.</p>
+      <a href="" tabindex="0">Reload page</a>
+    </main>
     <div id="root"></div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>

@@ -1,3 +1,4 @@
+export { ApiError } from "./fetch-api";
 export {
   getGetSampleRecordQueryKey,
   getListSampleRecordsQueryKey,
@@ -5,4 +6,4 @@ export {
   listSampleRecords,
   renameSampleRecord,
 } from "./sample-records";
-export type { SampleRecordOutput } from "./sample-records";
+export type { SampleRecordListOutput, SampleRecordOutput } from "./sample-records";

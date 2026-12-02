@@ -6,6 +6,5 @@ export function recordsQueryOptions() {
   return queryOptions({
     queryKey: getListSampleRecordsQueryKey(),
     queryFn: ({ signal }) => listSampleRecords({ signal }),
-    retry: false,
   });
 }

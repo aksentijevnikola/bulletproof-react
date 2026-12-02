@@ -12,8 +12,12 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function readTheme(): Theme {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  return saved === "light" || saved === "dark" ? saved : "system";
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    return saved === "light" || saved === "dark" ? saved : "system";
+  } catch {
+    return "system";
+  }
 }
 
 export function ThemeProvider({ children }: PropsWithChildren) {
@@ -31,13 +35,18 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     };
 
     applyTheme();
+    if (theme !== "system") return;
     media?.addEventListener("change", applyTheme);
     return () => media?.removeEventListener("change", applyTheme);
   }, [theme]);
 
   const setTheme = (nextTheme: Theme) => {
-    localStorage.setItem(STORAGE_KEY, nextTheme);
     updateTheme(nextTheme);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, nextTheme);
+    } catch {
+      // The current session can still use the selected theme.
+    }
   };
 
   return <ThemeContext value={{ theme, setTheme }}>{children}</ThemeContext>;

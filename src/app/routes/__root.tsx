@@ -13,7 +13,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: RouteError,
   notFoundComponent: () => (
     <div className="py-20 text-center">
-      <h1 className="text-4xl font-semibold">Page not found</h1>
+      <h1 tabIndex={-1} className="text-4xl font-semibold">
+        Page not found
+      </h1>
       <p className="text-muted-foreground mt-3">The address does not match a page in this shell.</p>
     </div>
   ),

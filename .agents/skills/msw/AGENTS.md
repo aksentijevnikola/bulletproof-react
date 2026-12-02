@@ -1,14 +1,14 @@
-# MSW v2 — Complete Guide
+# MSW — Complete Guide
 
 > This document is for AI agents and LLMs to follow when writing, reviewing, or debugging MSW (Mock Service Worker) handlers, server setup, and test patterns. It compiles all rules and references into a single executable guide.
 
-**Baseline:** msw ^2.15.0
+**Baseline:** msw ^3.0.0 (audited against 3.0.3; ESM-only, Node.js >=22, TypeScript >=5.9)
 
 ---
 
 ## Abstract
 
-MSW (Mock Service Worker) is a network-level API mocking library for JavaScript/TypeScript. It intercepts HTTP and GraphQL requests using the `http` and `graphql` namespaces, returning mock responses via `HttpResponse`; it also mocks Server-Sent Events with `sse` and WebSocket connections with `ws`. In tests, `setupServer` (from `msw/node`) intercepts at the request-client level; in the browser, `setupWorker` (from `msw/browser`) uses a Service Worker; React Native uses `msw/native`. MSW v2 completely removed the v1 `rest` namespace, `res(ctx.*)` response composition, and `(req, res, ctx)` resolver signature. This guide covers all v2 patterns, testing best practices, and migration from v1.
+MSW (Mock Service Worker) is a network-level API mocking library for JavaScript/TypeScript. It intercepts HTTP and GraphQL requests using the `http` and `graphql` namespaces, returning mock responses via `HttpResponse`; it also mocks Server-Sent Events with `sse` and WebSocket connections with `ws`. In tests, `setupServer` (from `msw/node`) intercepts at the request-client level; in the browser, `setupWorker` (from `msw/browser`) uses a Service Worker; React Native uses `@msw/react-native`. MSW v2 completely removed the v1 `rest` namespace, `res(ctx.*)` response composition, and `(req, res, ctx)` resolver signature. MSW v3 is ESM-only and requires Node.js >=22 and TypeScript >=5.9; handlers and utilities moved to subpath entrypoints (`msw/http`, `msw/graphql`, `msw/ws`, `msw/sse`, `msw/utils/*`), GraphQL mocking is link-first, `onUnhandledRequest` is now `onUnhandledFrame`, and the `server.events` life-cycle `connection` event is now `websocket:connection` (the `ws` link's own `addEventListener('connection')` is unchanged). This guide covers v2 and v3 patterns, testing best practices, and migration from v1 and v2.
 
 ---
 
@@ -33,11 +33,13 @@ The `rest` namespace was removed in MSW 2.0. All HTTP handlers use `http`.
 
 ```typescript
 // INCORRECT — rest does not exist in v2
+// @ts-expect-error msw has no 'rest' export since v2
 import { rest } from 'msw'
+// @ts-expect-error v1 resolver signature (req, res, ctx)
 rest.get('/api/user', (req, res, ctx) => res(ctx.json({ name: 'John' })))
 
 // CORRECT
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw/http'
 http.get('/api/user', () => HttpResponse.json({ name: 'John' }))
 ```
 
@@ -63,6 +65,7 @@ v2 resolvers receive a single info object: `{ request, params, cookies, requestI
 
 ```typescript
 // INCORRECT — v1 triple signature
+// @ts-expect-error v2 resolvers take one info object, not (req, res, ctx)
 http.get('/api/user/:id', (req, res, ctx) => {
   return res(ctx.json({ id: req.params.id }))
 })
@@ -78,7 +81,7 @@ Resolver info properties:
 | Property | Type | Description |
 |----------|------|-------------|
 | `request` | `Request` | Standard Fetch API Request object |
-| `params` | `Record<string, string \| string[]>` | Path parameters. Repeating params (`:segments+`) yield an array of strings |
+| `params` | `Record<string, string \| string[]>` | Path parameters. In msw 3.0.3 a repeating param (`:segments+`, `:path*`) arrives as one string with its slashes (`'a/b'`); the docs and the type also allow an array |
 | `cookies` | `Record<string, string>` | Parsed request cookies |
 | `requestId` | `string` | Unique request identifier |
 | `finalize` | `Function` | Schedule a cleanup callback to run after the resolver completes |
@@ -89,6 +92,7 @@ v2 uses standard `Response` objects constructed via `HttpResponse`.
 
 ```typescript
 // INCORRECT — res() and ctx are removed
+// @ts-expect-error v2 resolvers take one info object, not (req, res, ctx)
 http.get('/api/user', (req, res, ctx) => {
   return res(ctx.status(200), ctx.json({ name: 'John' }))
 })
@@ -119,7 +123,7 @@ Complete v1 to v2 mapping:
 MSW mocks WebSocket connections too, through the `ws` namespace:
 
 ```typescript
-import { ws } from 'msw'
+import { ws } from 'msw/ws'
 
 const chat = ws.link('wss://chat.example.com')
 
@@ -143,22 +147,28 @@ export const handlers = [
 
 ```typescript
 // INCORRECT
+// @ts-expect-error setupServer is exported from 'msw/node', not 'msw'
 import { setupServer } from 'msw'
+```
 
+```typescript
 // CORRECT
 import { setupServer } from 'msw/node'    // Node.js (tests, SSR)
 import { setupWorker } from 'msw/browser'  // Browser (Storybook, dev)
-import { http, HttpResponse } from 'msw'   // Handlers and utilities
+import { http, HttpResponse } from 'msw/http'   // Handlers and utilities
 ```
 
 | Export | Import from |
 |--------|-------------|
-| `http`, `graphql`, `sse`, `ws`, `HttpResponse`, `delay`, `bypass`, `passthrough` | `'msw'` |
+| `http`, `HttpResponse` | `'msw/http'` |
+| `graphql` | `'msw/graphql'` (install the `graphql` package) |
+| `ws`, `sse` | `'msw/ws'`, `'msw/sse'` |
+| `delay`, `bypass`, `passthrough` | `'msw/utils/delay'`, `'msw/utils/bypass'`, `'msw/utils/passthrough'` |
 | `setupServer` | `'msw/node'` |
 | `setupWorker` | `'msw/browser'` |
-| `setupServer` (React Native) | `'msw/native'` |
+| `setupServer` (React Native) | `'@msw/react-native'` |
 
-`msw/node` pulls in Node.js modules such as `http` that do not exist in React Native — replace any `msw/node` import in React Native code with `msw/native`.
+`msw/node` pulls in Node.js modules such as `http` that do not exist in React Native — replace any `msw/node` import in React Native code with `@msw/react-native`.
 
 ### Rule: Always Use beforeAll/afterEach/afterAll Lifecycle Pattern
 
@@ -170,7 +180,7 @@ beforeAll(() => server.listen())
 afterAll(() => server.close())
 
 // CORRECT
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 ```
@@ -192,18 +202,22 @@ src/mocks/
 
 ```typescript
 // src/mocks/handlers.ts
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw/http'
 
 export const handlers = [
   http.get('/api/user', () => HttpResponse.json({ name: 'John' })),
   http.get('/api/posts', () => HttpResponse.json([{ id: 1, title: 'Post' }])),
 ]
+```
 
+```typescript
 // src/mocks/node.ts
 import { setupServer } from 'msw/node'
 import { handlers } from './handlers'
 export const server = setupServer(...handlers)
+```
 
+```typescript
 // src/mocks/browser.ts
 import { setupWorker } from 'msw/browser'
 import { handlers } from './handlers'
@@ -218,6 +232,8 @@ npx msw init <PUBLIC_DIR> --save
 
 This copies `mockServiceWorker.js` into your public directory — commit it, and verify it is served at `/mockServiceWorker.js`. The `--save` flag records `msw.workerDirectory` in `package.json`, so the script is copied again automatically whenever you install `msw`.
 
+**On Vite projects, prefer the `msw/vite` plugin** (v3): it serves the worker script for you — no `msw init` copy step — and exposes a preconfigured network via the `virtual:msw` module.
+
 ---
 
 ## 3. Request Reading
@@ -228,7 +244,7 @@ This copies `mockServiceWorker.js` into your public directory — commit it, and
 Reading `request.json()` consumes the body stream. In lifecycle events, clone first.
 
 ```typescript
-// INCORRECT — body consumed, handler gets empty body
+// INCORRECT — body consumed: the handler lookup fails and the client gets a 500
 server.events.on('request:start', async ({ request }) => {
   const body = await request.json()
 })
@@ -270,10 +286,10 @@ http.post('/api/user', async ({ request }) => {
 
 ### Rule: Use `HttpResponse` for Cookie Mocking
 
-Native `Response` forbids `Set-Cookie` headers. `HttpResponse` bypasses this.
+In the browser, a native `Response` drops `Set-Cookie` (a forbidden response header). `HttpResponse` keeps it. Node.js keeps the header on either class, so use `HttpResponse` for handlers that run in both.
 
 ```typescript
-// INCORRECT — Set-Cookie silently dropped
+// INCORRECT in the browser — Set-Cookie silently dropped
 new Response(null, { headers: { 'Set-Cookie': 'token=abc' } })
 
 // CORRECT
@@ -286,7 +302,7 @@ new HttpResponse(null, { headers: { 'Set-Cookie': 'token=abc' } })
 // INCORRECT — MSW handles this as an unhandled resolver exception, not a network error
 http.get('/api/data', () => { throw new Error('fail') })
 
-// CORRECT — simulates TypeError: Failed to fetch
+// CORRECT — fetch rejects with a TypeError (Node.js: 'fetch failed'; each browser has its own text)
 http.get('/api/data', () => HttpResponse.error())
 ```
 
@@ -308,7 +324,7 @@ http.get('/resource', ({ request }) => {
 ### Rule: Use `sse()` for Server-Sent Events, ReadableStream for Chunked
 
 ```typescript
-import { sse } from 'msw'
+import { sse } from 'msw/sse'
 
 // Server-Sent Events — the sse handler owns the wire format and headers
 export const handlers = [
@@ -320,7 +336,8 @@ export const handlers = [
 ```
 
 ```typescript
-import { http, HttpResponse, delay } from 'msw'
+import { http, HttpResponse } from 'msw/http'
+import { delay } from 'msw/utils/delay'
 
 // Non-SSE chunked transfer — a ReadableStream body is still the right tool
 http.get('/api/stream', () => {
@@ -360,7 +377,7 @@ Where the request's *validity* is the point, validate it inside the handler and 
 
 ### Rule: Use `server.use()` for Per-Test Overrides
 
-```typescript
+```tsx
 test('shows error state', async () => {
   server.use(
     http.get('/api/user', () => new HttpResponse(null, { status: 500 }))
@@ -390,19 +407,19 @@ it.concurrent('member view', server.boundary(async () => {
 }))
 ```
 
-### Rule: Set `onUnhandledRequest: 'error'`
+### Rule: Set `onUnhandledFrame: 'error'`
 
 ```typescript
-// Default 'warn' silently passes through — missing handlers don't fail tests
-server.listen({ onUnhandledRequest: 'error' })
+// Default 'warn' prints a warning and passes the request through — missing handlers don't fail tests
+server.listen({ onUnhandledFrame: 'error' })
 ```
 
 | Strategy | Behavior |
 |----------|----------|
-| `'warn'` (default) | Console warning, passes through |
-| `'error'` | Throws, test fails |
+| `'warn'` (default) | Console warning, request passes through |
+| `'error'` | Console error; the request fails with a network error (`TypeError`) |
 | `'bypass'` | Silent, passes through |
-| Custom function | Conditional handling. Opts you out of the built-in common-asset exemption — re-apply it with `isCommonAssetRequest(request)` |
+| `({ frame, defaults }) => {}` | Conditional handling. Opts you out of the built-in common-asset exemption — re-apply it with `isCommonAssetRequest(frame.data.request)` after `frame instanceof HttpNetworkFrame` |
 
 ---
 
@@ -413,23 +430,35 @@ server.listen({ onUnhandledRequest: 'error' })
 
 ```typescript
 // INCORRECT — ctx.data() removed in v2
+// @ts-expect-error v1 resolver signature (req, res, ctx), and msw 3 has no graphql.query()
 graphql.query('GetUser', (req, res, ctx) => res(ctx.data({ user: {} })))
 
-// CORRECT
-graphql.query('GetUser', ({ variables }) => {
+// INCORRECT in v3 — query/mutation/operation are no longer on the namespace
+// @ts-expect-error msw 3 has no graphql.query(); define operations on graphql.link()
+graphql.query('GetUser', ({ variables }) => { /* ... */ })
+
+// CORRECT — v3 is link-first: define operations on a graphql.link()
+import { graphql } from 'msw/graphql'
+import { HttpResponse } from 'msw/http'
+
+const api = graphql.link('https://api.example.com/graphql')
+
+api.query('GetUser', ({ variables }) => {
   return HttpResponse.json({
     data: { user: { id: variables.id, name: 'John' } },
   })
 })
 ```
 
-### Rule: Use `graphql.link()` for Multiple Endpoints
+### Rule: Use `graphql.link()` for Every Endpoint (required in v3)
+
+v2 allowed `graphql.query()` directly on the namespace; v3 is link-first — operations exist only on a link. Give each API its own link: a wildcard or RegExp link (`'*'`, `/graphql$/`) matches the operation on every endpoint. `msw/graphql` needs the `graphql` package (>=16), an optional peer dependency of msw; without it the import fails with `Cannot find package 'graphql'`.
 
 ```typescript
 const github = graphql.link('https://api.github.com/graphql')
 const internal = graphql.link('/graphql')
 
-const handlers = [
+export const handlers = [
   github.query('GetUser', ({ variables }) => {
     return HttpResponse.json({ data: { user: { login: variables.login } } })
   }),
@@ -437,6 +466,14 @@ const handlers = [
     return HttpResponse.json({ data: { user: { id: variables.id } } })
   }),
 ]
+```
+
+Link URLs accept relative or absolute strings, wildcards, and regular expressions. v3 also adds `api.subscription()` for mocking GraphQL subscriptions, publishing data through the `subscription` object exposed on the resolver:
+
+```typescript
+api.subscription('OnCreateMessage', ({ subscription }) => {
+  subscription.publish({ data: { messageCreated: { content: 'Welcome!' } } })
+})
 ```
 
 ---
@@ -447,7 +484,8 @@ const handlers = [
 ### Rule: `bypass()` vs `passthrough()` — Not Interchangeable
 
 ```typescript
-import { bypass, passthrough } from 'msw'
+import { bypass } from 'msw/utils/bypass'
+import { passthrough } from 'msw/utils/passthrough'
 
 // passthrough() — let intercepted request through to real server
 http.get('/api/flags', () => {

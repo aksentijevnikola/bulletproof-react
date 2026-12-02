@@ -1,59 +1,73 @@
 {
-  "version": 1,
+  "version": 2,
   "skills": {
     "feature-sliced-design": {
       "source": "feature-sliced/skills",
+      "commit": "5e95aaebb84541742686e56352b7569acf4306f1",
       "sourceType": "github",
       "skillPath": "feature-sliced-design/SKILL.md",
-      "computedHash": "ee5a0a74e2c5715c9b4573fbc2c64a72db5c6bd51415ad0734dab47ced77edcd"
+      "computedHash": "1e0cac31c1e579545f055b6585ada1a3d75ee5ed91052addc6e9a49ec63d674b"
     },
     "msw": {
       "source": "anivar/msw-skill",
+      "commit": "bab7f87c3c2b504fce730752f5c771d290058841",
       "sourceType": "github",
       "skillPath": "SKILL.md",
-      "computedHash": "789904de007a528cb6f198cf32c9a9e3aba73149a8eb3365310672edc09abd18"
-    },
-    "nuqs": {
-      "source": "pproenca/dot-skills",
-      "sourceType": "github",
-      "skillPath": "skills/.curated/nuqs/SKILL.md",
-      "computedHash": "5811f3b4c6f981aa75647ffb879d6e98429535ff830df219a04f4c9a884658a6"
+      "computedHash": "e1eb5cfe34902f11492b76f53d694396c86033b6f66643e9ebee92c6278517ba"
     },
     "orval": {
       "source": "pproenca/dot-skills",
+      "commit": "cf93c57cac89d6fc3e4194686000411567f5caf3",
       "sourceType": "github",
       "skillPath": "skills/.experimental/orval/SKILL.md",
-      "computedHash": "db1985add95110ccba5b736ebfb7910b6ada3f68ae80b61bf2ce03d8043671c3"
+      "computedHash": "cd98853fb3dbad9a3ad909e5a0d173187517f59db3419e947e0bd4a78b7bf592"
     },
     "playwright-best-practices": {
       "source": "currents-dev/playwright-best-practices-skill",
+      "commit": "0b75b5835a87de1fdd202ba965f3bc5a27738fdf",
       "sourceType": "github",
       "skillPath": "playwright-best-practices/SKILL.md",
-      "computedHash": "7eb144f734450fee649dc1d209114775ddda07cbf45be84fe969d3d4f3971dce"
+      "computedHash": "111e9d3e9d63dea34814120fb6583c0b28ee45371662801d8e8d8bdf4b05dcb0"
     },
     "pnpm": {
       "source": "antfu/skills",
+      "commit": "0ecc25a6dcc805074133f7315fb6965450c70990",
       "sourceType": "github",
       "skillPath": "skills/pnpm/SKILL.md",
-      "computedHash": "2ec08c851c6f901d4ed72c21b826416ed074a487db65662b36249418afd728bf"
+      "computedHash": "fb4c2b0f98b1e651fb217f2070e3782f2fa58fd7d9fb2745e9fefaf945b8c60e"
+    },
+    "tanstack-form": {
+      "source": ".agents/skills/tanstack-form",
+      "sourceType": "local",
+      "skillPath": "SKILL.md",
+      "computedHash": "430501f64ccd9122d446b9e4e411c143427bc5f0ce0f9d78a6eb8d2a056c3a6d"
+    },
+    "tanstack-query": {
+      "source": ".agents/skills/tanstack-query",
+      "sourceType": "local",
+      "skillPath": "SKILL.md",
+      "computedHash": "b27696896a18acff7cb9099d753effb74bdf4b4339881f941fea4cca56abb1fa"
     },
     "vite": {
       "source": "antfu/skills",
+      "commit": "0ecc25a6dcc805074133f7315fb6965450c70990",
       "sourceType": "github",
       "skillPath": "skills/vite/SKILL.md",
-      "computedHash": "867ff66238f3152e9c494339ad08dc432dd0df5bcf5cc7a00b61a72b580eb908"
+      "computedHash": "db9eea82d8bf6ce0f60a4a1d94a626c718df7d97160b5f1d5b150647e0c401b3"
     },
     "vitest": {
       "source": "antfu/skills",
+      "commit": "0ecc25a6dcc805074133f7315fb6965450c70990",
       "sourceType": "github",
       "skillPath": "skills/vitest/SKILL.md",
-      "computedHash": "943d436114c677802426741980146c07560bf375297666b03062444f4b98a785"
+      "computedHash": "bd95e41d66d76da9008893c9bc48c30f0a68f352cd2b00017767f5e4c129501d"
     },
     "zod": {
       "source": "anivar/zod-skill",
+      "commit": "619b0fbd142f83eeee0c0a54efbd4352672aa51f",
       "sourceType": "github",
       "skillPath": "SKILL.md",
-      "computedHash": "0d2281207bb537b6ed12b0e182e597d75fbf938370999759f729a26626c7bbc9"
+      "computedHash": "793927aa212b35df7438c59445a76f3bc3c6e3d82a4a627f33b411bc30ec1e74"
     }
   }
 }

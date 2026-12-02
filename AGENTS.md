@@ -1,43 +1,19 @@
 # Bulletproof React agent instructions
 
-This repository is a standalone React application shell. Work from this root; do not create a nested project or import files outside it. Preserve unrelated changes. Do not stage, commit, push, open a PR, discard work, or alter `.git` without explicit authorization.
+Work from this standalone repository root. Preserve unrelated changes. Explicit authorization is required to stage, commit, push, open a PR, discard work, or alter `.git`.
 
-## Read before work
+## Read for the work you are doing
 
-- `.agents/rules/frontend/architecture.md` and `.agents/rules/frontend/code-style.md` for all frontend changes.
-- `.agents/rules/shared/api-contract.md` for API, OpenAPI, Orval, or MSW changes.
-- `docs/architecture.md` for ownership, exceptions, and extension points.
-- `.agents/skills/feature-sliced-design/SKILL.md` for architecture changes, plus its relevant references.
-- Use installed library skills for the library being changed. TanStack Intent skills are versioned inside installed packages; `pnpm skills:list` shows the available set and `pnpm skills:load '<package>#<skill>'` loads one.
+- Frontend changes require [architecture rules](.agents/rules/frontend/architecture.md) and [code style](.agents/rules/frontend/code-style.md).
+- API, OpenAPI, Orval and MSW work requires the [service contract rules](.agents/rules/shared/api-contract.md).
+- Read [architecture](docs/architecture.md) for ownership, exceptions and extension points. For structural changes, use the installed [Feature-Sliced Design skill](.agents/skills/feature-sliced-design/SKILL.md) and its relevant references.
+- Use the installed skill for each library you change. [Agent skills](docs/agent-skills.md) describes package-provided guidance.
 
-## Stack and boundaries
+## Work and verification
 
-React 19, strict TypeScript, Vite+, TanStack Router/Query/Form/Table, Orval, Zod, MSW, Tailwind v4, shadcn-generated Radix controls, Vitest, Testing Library, and Playwright. Package and runtime versions are pinned in `package.json`; use the lockfile, not global defaults. The Vite+ config owns Oxfmt/Oxlint and the React Compiler.
-
-Use only `src/app`, `src/pages`, `src/shared` FSD layers until real reuse earns another. App initializes; pages own their route-specific behavior; Shared stays domain-neutral. Imports descend, page slices expose `index.ts`, and no sibling page cross-imports. The generated route tree and Orval output are not manually edited.
-
-## Commands
-
-| Command                                            | Purpose                                                    |
-| -------------------------------------------------- | ---------------------------------------------------------- |
-| `pnpm install --frozen-lockfile`                   | Reproducible install                                       |
-| `pnpm dev`                                         | Local app; browser MSW defaults on                         |
-| `pnpm build` / `pnpm preview`                      | Production bundle / local preview                          |
-| `pnpm typecheck` / `pnpm lint`                     | Type and Oxlint diagnostics                                |
-| `pnpm format` / `pnpm format:check`                | Oxfmt write / verify                                       |
-| `pnpm fsd:check`                                   | Steiger architecture check                                 |
-| `pnpm test` / `pnpm test:ci`                       | Vitest watch / single run                                  |
-| `pnpm test:e2e`                                    | Playwright smoke                                           |
-| `pnpm api:gen` / `pnpm api:check`                  | Generate / non-mutating drift check                        |
-| `pnpm ui:add <component>`                          | Add reviewed shadcn source                                 |
-| `pnpm check`                                       | Non-interactive static, unit, and build gate               |
-| `pnpm prepare-vite-hooks`                          | Enable opt-in local pre-commit dispatcher                  |
-| `pnpm outdated` / `pnpm outdated:fresh`            | Inspect updates under normal / bypassed release-age policy |
-| `pnpm upgrade:interactive` / `pnpm upgrade:latest` | Reviewed package updates; latest upgrades all packages     |
-| `pnpm upgrade:latest:fresh`                        | Explicit 24-hour release-age bypass for package upgrades   |
-
-Keep hooks non-destructive: staged formatting/lint plus full type/FSD checks; tests stay in CI or explicit runs. A local hook is never the only gate. See `README.md` for environment variables, scenarios, and replacement workflow.
-
-Keep project-owned executable scripts in TypeScript. Use a native CLI when it covers the task. `public/mockServiceWorker.js` is the sole checked-in JavaScript exception: an MSW-generated browser asset, never handwritten.
-
-Package upgrades are opt-in and may rewrite `package.json` and `pnpm-lock.yaml`. Review both, the catalog/overrides and release-age exceptions, then run `pnpm check` and `pnpm test:e2e`. Never run the `:fresh` bypass as routine maintenance.
+- [Initialization](docs/initialization.md) owns commands, onboarding, the public environment, real API setup and the minimal profile.
+- [Dependency maintenance](docs/dependency-maintenance.md) owns Rev-dep, dependency upgrades and supply-chain policy. Use the pins and lockfile. Reserve release-age bypasses for explicitly approved work.
+- [Testing](docs/testing.md) owns the Node, Chromium component, MSW and Playwright workflows. Install the pinned Chromium before running `pnpm check`.
+- Keep project-owned executable tooling in TypeScript and use native CLIs where they cover the task.
+- Generate route and API artifacts with their owning tools. Keep compiled output, caches and scratch fixtures out of the project distribution.
+- Run `pnpm check` for acceptance and `pnpm test:e2e` for browser changes and after dependency upgrades. Browser checks enforce the accessibility and asset budgets. Follow the [deployment contract](docs/deployment.md) when changing startup, public variables or content security policy. Hooks are opt-in.

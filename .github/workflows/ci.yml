@@ -4,19 +4,47 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          version: 12.5.1
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
-          node-version: 24.21.0
-          cache: pnpm
+          install: false
+          cache: true
+          save-cache: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
+      - name: Log toolchain versions
+        run: |
+          node --version
+          pnpm --version
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec vp toolchain
+      - run: pnpm exec playwright install chromium
+        if: runner.os == 'Windows'
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+        if: runner.os == 'Linux'
+      - name: Run quality gates including dependency governance
+        run: pnpm check
       - run: pnpm test:e2e
+        if: runner.os == 'Linux'
+      - run: pnpm audit:check
+        if: runner.os == 'Linux'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure() && runner.os == 'Linux'
+        with:
+          name: playwright-diagnostics
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -12,7 +12,7 @@ dist
 dist-ssr
 *.local
 
-# Only the template is committed; the schema itself is in src/shared/config/env.ts.
+# Track the template for the public environment.
 .env
 .env.*
 !.env.example

@@ -1,11 +1,7 @@
 # Frontend architecture
 
-- Use the current `feature-sliced-design` skill in `.agents/skills` as architectural authority.
-- Start with `src/app`, `src/pages`, and `src/shared`; add feature or entity slices only after demonstrated reuse and an independent reason to change. Do not add `widgets` for routine layout.
-- App owns global providers, router, shell, theme, and boundaries. Pages own route-specific UI, queries, forms, validation, and mutations. Shared owns neutral UI, transport, config, and mock infrastructure.
-- Imports descend `app -> pages -> shared`; never cross-import sibling page slices. Every page has a public `index.ts`. Shared exposes segment or focused component entry points, never `shared/index.ts`.
-- Router owns URLs and route lifecycle. Query owns server state. Form owns form state. Table owns sortable row models. React state owns only local UI state.
-- Orval output and `src/app/routeTree.gen.ts` are generated. Do not edit them manually. Keep the API façade and browser mocks removable.
-- Production must not start MSW. Frontend controls never substitute for backend authorization.
-
-See `docs/architecture.md` for rationale and documented exceptions.
+- Use the installed Feature-Sliced Design skill and [architecture reference](../../../docs/architecture.md).
+- Keep App, Pages and Shared until a new layer earns independent ownership and demonstrated reuse. App composes providers and routes. Pages own route-specific UI and behavior. Shared owns neutral infrastructure.
+- Imports descend from App through Pages to Shared. Route modules use page slice `index.ts` exports. Keep page slices independent and Shared entry points focused.
+- Regenerate the router tree and Orval output with their tools. Keep the API façade and development mocks removable.
+- Use Steiger for FSD rules and Rev-dep for dependency and private import rules.

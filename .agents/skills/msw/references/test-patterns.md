@@ -19,7 +19,7 @@
 import { beforeAll, afterEach, afterAll } from 'vitest'
 import { server } from './src/mocks/node'
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 ```
@@ -41,7 +41,7 @@ export default defineConfig({
 // jest.setup.ts
 import { server } from './src/mocks/node'
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 ```
@@ -71,7 +71,7 @@ Use `server.use()` to add handlers that only last until `resetHandlers()` runs i
 
 ### Override for error state
 
-```typescript
+```tsx
 test('shows error when API fails', async () => {
   server.use(
     http.get('/api/user', () => {
@@ -88,7 +88,7 @@ test('shows error when API fails', async () => {
 
 ### Override for empty state
 
-```typescript
+```tsx
 test('shows empty state', async () => {
   server.use(
     http.get('/api/posts', () => HttpResponse.json([]))
@@ -103,8 +103,9 @@ test('shows empty state', async () => {
 
 ### Override for slow response (loading state)
 
-```typescript
-import { delay, http, HttpResponse } from 'msw'
+```tsx
+import { delay } from 'msw/utils/delay'
+import { http, HttpResponse } from 'msw/http'
 
 test('shows loading state', async () => {
   server.use(
@@ -121,7 +122,7 @@ test('shows loading state', async () => {
 
 ### One-time override for retry testing
 
-```typescript
+```tsx
 test('retries after failure', async () => {
   server.use(
     // First request fails, then handler is consumed
@@ -176,7 +177,7 @@ src/mocks/
 ### handlers/user.ts
 
 ```typescript
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse } from 'msw/http'
 
 export const userHandlers = [
   http.get('/api/users', () => {
@@ -218,9 +219,9 @@ Factory functions for reusable response patterns:
 ### Authentication wrapper
 
 ```typescript
-import { http, HttpResponse } from 'msw'
+import { http, HttpResponse, type HttpResponseResolver } from 'msw/http'
 
-function withAuth(resolver) {
+function withAuth(resolver: HttpResponseResolver): HttpResponseResolver {
   return async (info) => {
     const token = info.request.headers.get('Authorization')
     if (!token) {
@@ -239,7 +240,7 @@ http.get('/api/profile', withAuth(({ request }) => {
 ### Paginated response wrapper
 
 ```typescript
-function withPagination(items) {
+function withPagination<T>(items: T[]): HttpResponseResolver {
   return ({ request }) => {
     const url = new URL(request.url)
     const page = Number(url.searchParams.get('page') ?? '1')
@@ -311,7 +312,7 @@ test('authenticated dashboard', async () => {
 
 Create a fresh `QueryClient` per test to avoid stale cache:
 
-```typescript
+```tsx
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 function renderWithClient(ui: React.ReactElement) {
@@ -328,7 +329,7 @@ function renderWithClient(ui: React.ReactElement) {
 
 Use `SWRConfig` with a fresh cache per test:
 
-```typescript
+```tsx
 import { SWRConfig } from 'swr'
 
 function renderWithSWR(ui: React.ReactElement) {
@@ -344,12 +345,13 @@ function renderWithSWR(ui: React.ReactElement) {
 
 Create a fresh `InMemoryCache` per test:
 
-```typescript
-import { ApolloClient, InMemoryCache, ApolloProvider } from '@apollo/client'
+```tsx
+import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client'
+import { ApolloProvider } from '@apollo/client/react'
 
 function renderWithApollo(ui: React.ReactElement) {
   const client = new ApolloClient({
-    uri: '/graphql',
+    link: new HttpLink({ uri: '/graphql' }),
     cache: new InMemoryCache(),
   })
   return render(
@@ -358,20 +360,22 @@ function renderWithApollo(ui: React.ReactElement) {
 }
 ```
 
+In Apollo Client 4, `ApolloProvider` is exported from `@apollo/client/react`, not from `@apollo/client`. The client takes an `HttpLink`: it ignores a `uri` option, and its queries then fail.
+
 ## Conditional Browser Mocking
 
 Browser mocking requires the worker script on disk first — run `npx msw init <PUBLIC_DIR> --save` and commit the generated `mockServiceWorker.js` (see `rules/setup-file-organization.md`). Without it, `worker.start()` fails because the registration 404s.
 
 Enable mocking only in development:
 
-```typescript
+```tsx
 // src/main.tsx
 async function enableMocking() {
   if (process.env.NODE_ENV !== 'development') {
     return
   }
   const { worker } = await import('./mocks/browser')
-  return worker.start({ onUnhandledRequest: 'bypass' })
+  return worker.start({ onUnhandledFrame: 'bypass' })
 }
 
 enableMocking().then(() => {
@@ -383,14 +387,19 @@ enableMocking().then(() => {
 
 ```typescript
 // .storybook/preview.ts
-import { initialize, mswLoader } from 'msw-storybook-addon'
+import { setupWorker } from 'msw/browser'
+import { mswLoader } from 'msw-storybook-addon/csf3'
 import { handlers } from '../src/mocks/handlers'
 
-initialize({ onUnhandledRequest: 'bypass' })
-
-export const parameters = {
-  msw: { handlers },
+export default {
+  loaders: [
+    mswLoader(async () => {
+      const worker = setupWorker(...handlers)
+      await worker.start({ onUnhandledFrame: 'bypass' })
+      return worker
+    }),
+  ],
 }
-
-export const loaders = [mswLoader]
 ```
+
+msw-storybook-addon 3 has no `initialize()` export. In CSF 3.0, pass a setup function to `mswLoader` from `msw-storybook-addon/csf3`. The addon deprecates this CSF 3.0 loader API. With CSF Next, pass the same function to the default export: `definePreview({ addons: [addonMsw(setup)] })`. Handlers given to `setupWorker()` stay active when the addon resets handlers between stories. The addon README still passes `onUnhandledRequest`; msw 3 renamed that option to `onUnhandledFrame`.

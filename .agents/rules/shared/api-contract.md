@@ -1,7 +1,7 @@
 # Frontend and service contract boundary
 
-- `openapi/sample-records.yaml` is a disposable, repository-owned OpenAPI example. A real integration replaces it with an approved service contract; never invent backend routes, roles, or DTOs.
-- `pnpm api:gen` explicitly regenerates `src/shared/api/generated` with Orval. `pnpm api:check` compares regeneration in an isolated temporary directory without changing checked-in output.
-- `src/shared/api/index.ts` is the page-facing transport entry point. Keep generated files hidden behind it. The generated Fetch client uses a runtime base URL; its built-in JSON validation is supplemented by façade status checks and Zod parsing of every returned body, including non-JSON responses.
-- MSW fixtures and handlers under `src/shared/mocks` are deterministic local examples, not a backend substitute. Development mock mode defaults on; production mode always leaves the worker off. Turning mocks off must expose a missing service honestly.
-- Keep secrets out of `VITE_*` inputs. The browser can read all such values. Service-side authentication and authorization remain the service's responsibility.
+- Base real integrations on an approved OpenAPI contract. Follow the [API workflow](../../../docs/initialization.md#connect-an-api).
+- Import from `@/shared/api` in application consumers. Only the operation façade and generator-owned modules import generated code. Rev-dep restricts direct access to generated modules and the Fetch adapter.
+- Validate documented status and media type before decoding a success body. Validate the decoded value once using the generated Zod schema. Keep native cancellation and pass raw IDs to the façade.
+- The local development server and Browser Mode use separate MSW lifecycles. Development handlers follow the configured API origin and path. Follow the [testing guide](../../../docs/testing.md) for Node and browser contracts. Test a downstream service with mocks off.
+- Treat `VITE_*` values as public. Authentication and authorization belong to the service.

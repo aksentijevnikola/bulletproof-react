@@ -8,14 +8,10 @@ import {
 } from "@tanstack/react-table";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpDownIcon } from "lucide-react";
 
 import type { SampleRecordOutput } from "@/shared/api";
-import { Button } from "@/shared/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/empty";
 import { ErrorState } from "@/shared/ui/ErrorState";
 import { LoadingState } from "@/shared/ui/LoadingState";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 
 import { recordsQueryOptions } from "../api/records-query";
 
@@ -29,18 +25,13 @@ const column = createColumnHelper<typeof features, SampleRecordOutput>();
 const columns = column.columns([
   column.accessor("title", {
     header: ({ column: titleColumn }) => (
-      <Button variant="ghost" size="sm" type="button" onClick={() => titleColumn.toggleSorting()}>
-        Title <ArrowUpDownIcon aria-hidden="true" />
-      </Button>
-    ),
-    cell: ({ row }) => (
-      <Link
-        className="text-primary font-medium underline-offset-4 hover:underline"
-        to="/records/$recordId"
-        params={{ recordId: row.original.id }}
+      <button
+        className="min-h-6 min-w-6 cursor-pointer underline"
+        type="button"
+        onClick={() => titleColumn.toggleSorting()}
       >
-        {row.original.title}
-      </Link>
+        Title
+      </button>
     ),
     sortFn: "text",
   }),
@@ -51,32 +42,50 @@ const columns = column.columns([
 function RecordTable({ records }: { records: SampleRecordOutput[] }) {
   const table = useTable({ features, columns, data: records, getRowId: (record) => record.id });
 
+  const sorting = table.getColumn("title")?.getIsSorted();
+
   return (
-    <div className="border-border overflow-x-auto rounded-xl border">
-      <Table>
-        <TableHeader>
+    <div className="overflow-x-auto rounded-md border">
+      <output className="sr-only">
+        {sorting && (sorting === "desc" ? "Title sorted descending" : "Title sorted ascending")}
+      </output>
+      <table className="w-full text-left text-sm">
+        <caption className="sr-only">Sample records</caption>
+        <thead>
           {table.getHeaderGroups().map((group) => (
-            <TableRow key={group.id}>
-              {group.headers.map((header) => (
-                <TableHead key={header.id} scope="col">
-                  {header.isPlaceholder ? null : <table.FlexRender header={header} />}
-                </TableHead>
-              ))}
-            </TableRow>
+            <tr key={group.id}>
+              {group.headers.map((header) => {
+                const sort = header.column.getIsSorted();
+                const direction =
+                  sort === "asc" ? "ascending" : sort === "desc" ? "descending" : undefined;
+
+                return (
+                  <th key={header.id} scope="col" aria-sort={direction} className="px-3 py-2">
+                    {header.isPlaceholder ? null : <table.FlexRender header={header} />}
+                  </th>
+                );
+              })}
+            </tr>
           ))}
-        </TableHeader>
-        <TableBody>
+        </thead>
+        <tbody>
           {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id}>
-              {row.getAllCells().map((cell) => (
-                <TableCell key={cell.id}>
-                  <table.FlexRender cell={cell} />
-                </TableCell>
-              ))}
-            </TableRow>
+            <tr key={row.id} className="border-t">
+              <td className="px-3 py-2 align-top">
+                <Link
+                  className="text-primary inline-block min-h-6 font-medium wrap-anywhere underline"
+                  to="/records/$recordId"
+                  params={{ recordId: row.original.id }}
+                >
+                  {row.original.title.trim() ? row.original.title : "Untitled sample record"}
+                </Link>
+              </td>
+              <td className="px-3 py-2 align-top wrap-anywhere">{row.original.summary}</td>
+              <td className="px-3 py-2 align-top">{row.original.status}</td>
+            </tr>
           ))}
-        </TableBody>
-      </Table>
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -87,33 +96,29 @@ export function RecordsPage() {
   return (
     <div className="space-y-8 py-10 sm:py-14">
       <div>
-        <p className="text-primary text-sm font-semibold tracking-widest uppercase">
-          Disposable demo
-        </p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight">Sample records</h1>
-        <p className="text-muted-foreground mt-3 max-w-2xl">
-          Mocked API data flows through generated requests, runtime validation, query caching, and a
-          sortable table.
-        </p>
+        <h1 tabIndex={-1} className="text-4xl font-semibold tracking-tight">
+          Sample records
+        </h1>
       </div>
       <section aria-label="Record list">
+        {query.isRefetchError && (
+          <ErrorState
+            title="Could not refresh sample records"
+            onRetry={() => void query.refetch()}
+          />
+        )}
         {query.isPending ? (
           <LoadingState label="Loading sample records" />
-        ) : query.isError ? (
+        ) : !query.data ? (
           <ErrorState
             title="Could not load sample records"
             description="The API response failed or was invalid."
             onRetry={() => void query.refetch()}
           />
         ) : query.data.items.length === 0 ? (
-          <Empty className="border-border border">
-            <EmptyHeader>
-              <EmptyTitle>No sample records</EmptyTitle>
-              <EmptyDescription>
-                Switch to the success mock scenario to explore the examples.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <output className="text-muted-foreground block rounded-md border p-4">
+            No sample records
+          </output>
         ) : (
           <RecordTable records={query.data.items} />
         )}

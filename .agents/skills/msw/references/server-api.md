@@ -7,7 +7,7 @@
 - [Server Methods](#server-methods)
 - [Worker Methods](#worker-methods)
 - [Lifecycle Events](#lifecycle-events)
-- [onUnhandledRequest Strategies](#onunhandledrequest-strategies)
+- [onUnhandledFrame Strategies](#onunhandledrequest-strategies)
 - [server.boundary()](#serverboundary)
 
 ## setupServer (Node.js)
@@ -52,7 +52,7 @@ server.listen()
 
 // With options
 server.listen({
-  onUnhandledRequest: 'error',
+  onUnhandledFrame: 'error',
 })
 ```
 
@@ -119,7 +119,7 @@ await worker.start()
 
 // With options
 await worker.start({
-  onUnhandledRequest: 'error',
+  onUnhandledFrame: 'error',
   serviceWorker: {
     url: '/mockServiceWorker.js',
   },
@@ -182,7 +182,7 @@ server.events.on('request:start', async ({ request }) => {
 ### Removing event listeners
 
 ```typescript
-const listener = ({ request }) => {
+const listener = ({ request }: { request: Request }) => {
   console.log(request.url)
 }
 
@@ -193,12 +193,12 @@ server.events.removeListener('request:start', listener)
 server.events.removeAllListeners()
 ```
 
-## onUnhandledRequest Strategies
+## onUnhandledFrame Strategies
 
 | Strategy | Behavior |
 |----------|----------|
 | `'warn'` (default) | Console warning, request passes through |
-| `'error'` | Throws error, fails test |
+| `'error'` | Console error; the request fails with a network error (`TypeError`) |
 | `'bypass'` | Silent, request passes through |
 | Custom function | Conditional handling |
 
@@ -207,30 +207,35 @@ server.events.removeAllListeners()
 ### Built-in strategies
 
 ```typescript
-server.listen({ onUnhandledRequest: 'warn' })   // default
-server.listen({ onUnhandledRequest: 'error' })   // recommended for tests
-server.listen({ onUnhandledRequest: 'bypass' })  // silent passthrough
+server.listen({ onUnhandledFrame: 'warn' })   // default
+server.listen({ onUnhandledFrame: 'error' })   // recommended for tests
+server.listen({ onUnhandledFrame: 'bypass' })  // silent passthrough
 ```
 
 ### Custom strategy
 
+v3 changed the callback shape: a single `{ frame, defaults }` object instead of `(request, print)`. Narrow with `frame instanceof HttpNetworkFrame` (from `msw/experimental`) before reading `frame.data` — a `frame.protocol` check does not narrow its type — and call a method on `defaults` (`defaults.warn()`, `defaults.error()`) to use a built-in strategy.
+
 ```typescript
-import { isCommonAssetRequest } from 'msw'
+import { HttpNetworkFrame } from 'msw/experimental'
+import { isCommonAssetRequest } from 'msw/utils/is-common-asset-request'
 
 server.listen({
-  onUnhandledRequest(request, print) {
+  onUnhandledFrame({ frame, defaults }) {
     // Supplying a custom callback OPTS OUT of MSW's built-in
     // common-asset exemption — re-apply it manually.
-    if (isCommonAssetRequest(request)) {
+    if (frame instanceof HttpNetworkFrame && isCommonAssetRequest(frame.data.request)) {
       return
     }
 
-    const url = new URL(request.url)
-    if (url.hostname === 'cdn.example.com') {
-      return
+    if (frame instanceof HttpNetworkFrame) {
+      const url = new URL(frame.data.request.url)
+      if (url.hostname === 'cdn.example.com') {
+        return
+      }
     }
 
-    print.error()
+    defaults.error()
   },
 })
 ```

@@ -1,0 +1,63 @@
+{
+  "configVersion": "2.2",
+  "$schema": "https://raw.githubusercontent.com/jayu/rev-dep/f5035bba4960e5898a8dee45d25fff53d397b3fd/config-schema/2.2.schema.json",
+  "conditionNames": ["production", "import", "default"],
+  // Vendored agent skills contain their own test projects and tool dependencies.
+  "ignoreFiles": [".agents/skills/**"],
+  "workspaces": [
+    {
+      "path": ".",
+      "tsConfigPath": "tsconfig.app.json",
+      "prodEntryPoints": ["src/app/main.tsx", "public/startup.js"],
+      "devEntryPoints": [
+        "*.config.ts",
+        "e2e/**/*.spec.ts",
+        "scripts/check-*.ts",
+        "scripts/route-tree*.ts",
+        "scripts/prepare-vite-hooks.ts",
+        "src/**/*.test.{ts,tsx}",
+        "src/vite-env.d.ts",
+        "mocks/mockServiceWorker.js",
+        "src/shared/mocks/browser.ts"
+      ],
+      "unresolvedImportsDetection": true,
+      "circularImportsDetection": true,
+      "unusedNodeModulesDetection": {
+        "filesWithModules": ["vite.config.ts", "src/app/styles.css"],
+        // Ambient types, compiler preset and framework peers loaded through Vite+.
+        "excludeModules": [
+          "@types/node",
+          "vite",
+          "babel-plugin-react-compiler",
+          "@vitest/browser-playwright",
+          "playwright"
+        ]
+      },
+      "missingNodeModulesDetection": true,
+      "orphanFilesDetection": true,
+      "unusedExportsDetection": {
+        // Generated exports follow the pinned generators. Keep their graph edges in every check.
+        "ignoreFiles": ["src/app/routeTree.gen.ts", "src/shared/api/generated/**"]
+      },
+      "devDepsUsageOnProdDetection": true,
+      "restrictedDirectImportersDetection": [
+        {
+          "files": ["src/shared/api/generated/**"],
+          "allowImporters": [
+            "src/shared/api/generated/**",
+            "src/shared/api/sample-records/index.ts"
+          ]
+        },
+        {
+          "files": ["src/shared/api/fetch-api.ts"],
+          "allowImporters": [
+            "src/shared/api/generated/sample-records.ts",
+            "src/shared/api/sample-records/index.ts",
+            "src/shared/api/index.ts",
+            "src/shared/api/__tests__/sample-records.test.ts"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -7,11 +7,12 @@
  */
 import * as zod from 'zod';
 
+export const renameSampleRecordBodyTitleMin = 1;
 export const renameSampleRecordBodyTitleMax = 80;
 
 
 export const RenameSampleRecordBody = zod.object({
-  "title": zod.string().min(1).max(renameSampleRecordBodyTitleMax)
+  "title": zod.string().min(renameSampleRecordBodyTitleMin).max(renameSampleRecordBodyTitleMax)
 })
 
 export type RenameSampleRecordBody = zod.input<typeof RenameSampleRecordBody>;

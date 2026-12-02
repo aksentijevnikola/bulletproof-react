@@ -9,7 +9,8 @@ export function RouteError({
   return (
     <ErrorState
       title={title}
-      description="Please try again. If the problem continues, check the API connection or response."
+      headingLevel={1}
+      description="Reload the page if the problem continues."
       onRetry={() => void router.invalidate()}
     />
   );
