@@ -12,8 +12,10 @@ permissions:
   "@tanstack/router-plugin":
     skills: false
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
-  vite-plus: 1.8.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite-plus: 1.10.0
+  vitest: 5.1.2
+  "@vitest/browser-playwright": 5.1.2
 # Require 24 hours for new resolutions. Keep any approved exemptions exact.
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
@@ -21,8 +23,11 @@ minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeIgnoreMissingTime: false
 overrides:
   vite@*: "catalog:"
+  vitest@*: "catalog:"
+  # Use the same Rolldown plugin types as the pinned Vite+ core.
+  "@rolldown/plugin-babel@0.3.2>rolldown:peer": 1.4.0
 peerDependencyRules:
   allowedVersions:
     "tsconfck@3.1.6>typescript": "7"
 patchedDependencies:
-  msw@3.0.8: patches/msw@3.0.8.patch
+  msw@3.0.10: patches/msw@3.0.10.patch

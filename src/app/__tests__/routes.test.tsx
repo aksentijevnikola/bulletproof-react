@@ -140,30 +140,22 @@ describe("application routes", () => {
   });
 
   it("cancels an in-flight detail request", async () => {
-    let intercepted = () => {};
+    const controller = new AbortController();
+    const reason = new DOMException("Canceled after interception", "AbortError");
     let sendResponse = () => {};
-    const requestArrived = new Promise<void>((resolve) => {
-      intercepted = resolve;
-    });
     const responseReleased = new Promise<void>((resolve) => {
       sendResponse = resolve;
     });
     worker.use(
       http.get("/api/sample-records/sample-1", async () => {
-        intercepted();
+        controller.abort(reason);
         await responseReleased;
         return HttpResponse.error();
       }),
     );
 
-    const controller = new AbortController();
-    const reason = new DOMException("Canceled after interception", "AbortError");
-    const request = getSampleRecord("sample-1", { signal: controller.signal });
-    const canceled = expect(request).rejects.toBe(reason);
     try {
-      await requestArrived;
-      controller.abort(reason);
-      await canceled;
+      await expect(getSampleRecord("sample-1", { signal: controller.signal })).rejects.toBe(reason);
     } finally {
       sendResponse();
     }

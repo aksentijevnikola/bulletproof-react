@@ -7,7 +7,7 @@ Work from this standalone repository root. Preserve unrelated changes. Explicit 
 - Frontend changes require [architecture rules](.agents/rules/frontend/architecture.md) and [code style](.agents/rules/frontend/code-style.md).
 - API, OpenAPI, Orval and MSW work requires the [service contract rules](.agents/rules/shared/api-contract.md).
 - Read [architecture](docs/architecture.md) for ownership, exceptions and extension points. For structural changes, use the installed [Feature-Sliced Design skill](.agents/skills/feature-sliced-design/SKILL.md) and its relevant references.
-- Use the installed skill for each library you change. [Agent skills](docs/agent-skills.md) describes package-provided guidance.
+- Before editing library-specific code or configuration, use the matching guidance in [Agent skill routing](docs/agent-skills.md#route-by-task). Read the sections relevant to the work and follow the repository rules where examples differ.
 
 ## Work and verification
 

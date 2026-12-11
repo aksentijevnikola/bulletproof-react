@@ -9,3 +9,5 @@ Use this repository as a starting point for downstream applications. Shell accep
 3. Run `pnpm dev` and follow the local URL. Open **Sample records** to exercise the API example.
 
 See [initialization](docs/initialization.md) for branding, commands, service setup and the minimal shell. See [testing](docs/testing.md) for pinned browsers and local acceptance, [architecture](docs/architecture.md) for ownership and [deployment](docs/deployment.md) for the static-host contract.
+
+Coding agents start with [AGENTS.md](AGENTS.md) and use the [skill routing guide](docs/agent-skills.md#route-by-task) to choose guidance for each task.

@@ -13,7 +13,8 @@ if (profile !== "all" && profile !== "development" && profile !== "production") 
 
 function devServer(port: number, apiBaseUrl: string) {
   return {
-    command: `pnpm dev --host ${host} --port ${port} --strictPort`,
+    // These fixtures intentionally run the same Vite project on separate ports.
+    command: `pnpm dev --host ${host} --port ${port} --strictPort --bypass-lock`,
     url: `http://${host}:${port}`,
     env: {
       VITE_API_BASE_URL: apiBaseUrl,

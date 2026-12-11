@@ -40,8 +40,8 @@
   },
   "dependencies": {
     "@tanstack/react-form": "1.33.6",
-    "@tanstack/react-query": "5.108.4",
-    "@tanstack/react-router": "1.170.46",
+    "@tanstack/react-query": "5.108.7",
+    "@tanstack/react-router": "1.171.0",
     "@tanstack/react-table": "9.3.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -50,44 +50,49 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@rolldown/plugin-babel": "0.3.2",
     "@tailwindcss/vite": "4.3.5",
-    "@tanstack/router-generator": "1.169.0",
-    "@tanstack/router-plugin": "1.170.0",
+    "@tanstack/router-generator": "1.169.1",
+    "@tanstack/router-plugin": "1.170.1",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.0",
-    "@vitest/browser-playwright": "5.1.1",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitest/browser-playwright": "catalog:",
     "babel-plugin-react-compiler": "1.0.0",
     "cross-env": "10.1.0",
-    "msw": "3.0.8",
-    "orval": "8.51.0",
-    "playwright": "1.65.1",
+    "msw": "3.0.10",
+    "orval": "8.52.0",
+    "playwright": "1.65.2",
     "rev-dep": "3.4.0",
     "steiger": "0.10.0",
     "typescript": "7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
+    "vitest": "catalog:",
     "vitest-browser-react": "2.3.0"
   },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.25.1",
+      "version": "12.29.0",
       "onFail": "error"
     },
     "runtime": {
       "name": "node",
-      "version": "26.14.0",
+      "version": "26.15.0",
       "onFail": "error"
     }
   },
   "intent": {
     "skills": [
+      "@tanstack/router-core#router-core",
+      "@tanstack/router-core#router-core/search-params",
       "@tanstack/react-router#react-router",
       "@tanstack/react-router#compositions/router-query",
+      "@tanstack/table-core#core",
+      "@tanstack/table-core#table-state",
       "@tanstack/react-table#getting-started",
       "@tanstack/react-table#table-state",
       "@tanstack/router-plugin#router-plugin"

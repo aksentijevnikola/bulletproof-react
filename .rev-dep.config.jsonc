@@ -30,6 +30,7 @@
           "vite",
           "babel-plugin-react-compiler",
           "@vitest/browser-playwright",
+          "vitest",
           "playwright"
         ]
       },

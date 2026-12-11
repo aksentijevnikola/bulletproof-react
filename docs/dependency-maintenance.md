@@ -2,9 +2,9 @@
 
 Use the Node.js and pnpm pins in `package.json`. CI and clean verification use `pnpm install --frozen-lockfile`. Review `package.json`, `pnpm-lock.yaml` and `pnpm-workspace.yaml` together when dependencies change. Align Vite+, its Vite core alias and the browser provider with bundled Vitest. Keep `playwright` and `@playwright/test` on the same exact version and install that version's browser binaries before testing. The TypeScript peer exception is limited to `tsconfck@3.1.6` and TypeScript 7. The install-script policy allows `esbuild` and disables the MSW script. Generate the MSW worker explicitly and review any pending package-provided skills independently.
 
-Keep the direct Router generator pin aligned with the version requested by `@tanstack/router-plugin`. Before proposing Router, Orval or MSW updates, regenerate the owned artifacts, inspect the diff and run all parity checks. Verify package-provided skill changes with `pnpm permissions list` and the [skill inventory](agent-skills.md).
+Keep the direct Router generator pin aligned with the version requested by `@tanstack/router-plugin`. Before proposing Router, Orval or MSW updates, regenerate the owned artifacts, inspect the diff and run all parity checks. After a package upgrade, verify that the selected guides in `intent.skills` still resolve and review any skill-link permission changes. Follow the [agent skill guide](agent-skills.md#package-skills).
 
-The exact `msw@3.0.8` patch handles denied `localStorage` access in the shipped ESM and IIFE cookie stores. On an MSW upgrade, install the unpatched candidate in a disposable copy and run the Chromium test named “mocked records remain available without browser storage.” Run the worker-registration and API isolation tests, `pnpm msw:check` and the full gates. Regenerate the worker when its installed bytes change. After the unpatched candidate passes, remove the exact patch entry and file together, reconcile the lockfile, and verify a frozen install. If the underlying defect persists, review a separately versioned patch before adopting that candidate.
+The exact `msw@3.0.10` patch handles denied `localStorage` access in the shipped ESM and IIFE cookie stores. An MSW version bump makes the old patch entry unused and pnpm rejects the upgrade. Before running a full update that includes a newer MSW, install the unpatched candidate in a disposable copy and run the Chromium test named “mocked records remain available without browser storage.” If it passes, retire the patch entry and file with the version bump. If it fails, apply and review a patch pinned to the candidate version. Regenerate the worker when its installed bytes change. Run the worker-registration and API isolation tests, `pnpm msw:check`, the full gates and a frozen install before adopting the candidate.
 
 ## Maturity window
 
@@ -24,7 +24,7 @@ Run `pnpm check`, `pnpm test:e2e` and `pnpm audit:check` after dependency change
 
 Maintainers initiate updates with the Vite+ commands above and review the resulting pnpm lockfile. The shell uses this workflow for dependency proposals. Keep GitHub Actions pinned to reviewed commit SHAs.
 
-Review the exact patch and any policy exception alongside the dependency diff. Remove the TypeScript peer allowance when the Steiger graph supports TypeScript 7 without it and a frozen install, TypeScript and FSD checks pass. The Vite+ core still uses the deprecated Yuku split packages. Adopt a supported Vite+ release with the consolidated Yuku dependency when it passes the aligned toolchain gates.
+Review the exact patch and any policy exception alongside the dependency diff. Remove the TypeScript peer allowance when the Steiger graph supports TypeScript 7 without it and a frozen install, TypeScript and FSD checks pass.
 
 ## Dependency graph
 

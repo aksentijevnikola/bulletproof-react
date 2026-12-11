@@ -9,16 +9,17 @@ Production builds include `dist/licenses.md` with licenses from the JavaScript b
 
 ## Vendored development guidance
 
-`skills-lock.json` records the exact revision and provenance of each vendored guide. The TanStack Form and Query guides are local to this repository. The MSW and Zod guides include their [MSW license](.agents/skills/msw/LICENSE) and [Zod license](.agents/skills/zod/LICENSE).
+`skills-lock.json` records the exact revision and provenance of each vendored guide. The MSW and Zod guides include their [MSW license](.agents/skills/msw/LICENSE) and [Zod license](.agents/skills/zod/LICENSE).
 
 The remaining upstream guides carry the MIT license below. Preserve the applicable attribution when redistributing them.
 
-| Guides                    | Upstream license and attribution                                                                                                                                             |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Feature-Sliced Design     | Feature-Sliced Design skills project. [MIT declaration](https://github.com/feature-sliced/skills/blob/5e95aaebb84541742686e56352b7569acf4306f1/README.md#license).           |
-| pnpm, Vite, Vitest        | Copyright (c) 2025-PRESENT Anthony Fu <https://github.com/antfu>. [License](https://github.com/antfu/skills/blob/0ecc25a6dcc805074133f7315fb6965450c70990/LICENSE.md).       |
-| Orval                     | Copyright (c) 2025. [License](https://github.com/pproenca/dot-skills/blob/cf93c57cac89d6fc3e4194686000411567f5caf3/LICENSE).                                                 |
-| Playwright Best Practices | Copyright © 2026 Currents Software Inc. [License](https://github.com/currents-dev/playwright-best-practices-skill/blob/0b75b5835a87de1fdd202ba965f3bc5a27738fdf/LICENSE.md). |
+| Guides                                 | Upstream license and attribution                                                                                                                                             |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Feature-Sliced Design                  | Feature-Sliced Design skills project. [MIT declaration](https://github.com/feature-sliced/skills/blob/5e95aaebb84541742686e56352b7569acf4306f1/README.md#license).           |
+| pnpm, Vite, Vitest                     | Copyright (c) 2025-PRESENT Anthony Fu <https://github.com/antfu>. [License](https://github.com/antfu/skills/blob/0ecc25a6dcc805074133f7315fb6965450c70990/LICENSE.md).       |
+| Orval                                  | Copyright (c) 2025. [License](https://github.com/pproenca/dot-skills/blob/cf93c57cac89d6fc3e4194686000411567f5caf3/LICENSE).                                                 |
+| Playwright Best Practices              | Copyright © 2026 Currents Software Inc. [License](https://github.com/currents-dev/playwright-best-practices-skill/blob/0b75b5835a87de1fdd202ba965f3bc5a27738fdf/LICENSE.md). |
+| TanStack Form, Query, Router and Table | Copyright (c) 2026 tanstack-skills. [License](https://github.com/tanstack-skills/tanstack-skills/blob/6f5521ecbdfbfa3d54d335eba6c8b4df0b804c03/LICENSE).                     |
 
 ### MIT license
 
